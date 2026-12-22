@@ -1,0 +1,59 @@
+{
+  "_readme": "Copy this file to config.json and change the folders. %OneDriveCommercial% means your Re:Build OneDrive. Every folder must be inside it. The Phase 2 app will manage this file for you.",
+
+  "allowedRoot": "%OneDriveCommercial%",
+
+  "watchFolders": [
+    "%OneDriveCommercial%\\Automated Meeting Transcriber\\Drop Here"
+  ],
+
+  "defaultTranscriptFolder": "%OneDriveCommercial%\\Automated Meeting Transcriber\\Transcripts",
+  "defaultSummaryFolder": "%OneDriveCommercial%\\Automated Meeting Transcriber\\Summaries",
+  "defaultAiAllowed": true,
+  "defaultInstructions": "",
+
+  "restrictedFolder": "%OneDriveCommercial%\\Automated Meeting Transcriber\\Restricted",
+  "failedFolder": "",
+
+  "rules": [
+    {
+      "name": "Weekly Staff Meeting",
+      "match": ["Staff Meeting"],
+      "transcriptFolder": "%OneDriveCommercial%\\Meetings\\Staff Meeting\\Transcripts",
+      "summaryFolder": "%OneDriveCommercial%\\Meetings\\Staff Meeting\\Summaries",
+      "aiAllowed": true,
+      "instructions": ""
+    },
+    {
+      "name": "Project standups (example)",
+      "match": ["Standup", "Stand-up"],
+      "transcriptFolder": "%OneDriveCommercial%\\Meetings\\Standups\\Transcripts",
+      "summaryFolder": "%OneDriveCommercial%\\Meetings\\Standups\\Summaries",
+      "aiAllowed": true,
+      "instructions": "Summarize as a standup. For each person: Yesterday, Today, Blockers. Then a table of action items (Owner | Action | Due)."
+    },
+    {
+      "name": "AI-restricted project (example)",
+      "match": ["Project Nimbus"],
+      "transcriptFolder": "%OneDriveCommercial%\\Meetings\\Nimbus",
+      "summaryFolder": "",
+      "aiAllowed": false,
+      "instructions": ""
+    }
+  ],
+
+  "reva": {
+    "baseUrl": "https://reva.app.rebuildmanufacturing.us",
+    "model": "us-gov.anthropic.claude-sonnet-5-5",
+    "mode": "Live",
+    "timeoutSec": 300,
+    "retries": 3,
+    "retryDelaySec": 20,
+    "queueRetryMinutes": 15
+  },
+
+  "pollSeconds": 15,
+  "minEntries": 3,
+  "minChars": 200,
+  "notifications": true
+}

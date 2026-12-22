@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automated Meeting Transcriber Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --rb-gold:#A17D24; --rb-dark:#1E2024; --rb-slate:#333230; --rb-grey:#8A8C8D;
+    --rb-sand:#D7D2C5; --rb-light:#F1F2F1; --rb-silver:#C8CBCD; --rb-red:#BF4242; --rb-white:#FFFFFF;
+    --bg:#F1F2F1; --surface:#FFFFFF; --text:#1E2024; --muted:#5E6061; --border:#C8CBCD; --accent:#A17D24;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){ --bg:#1E2024; --surface:#333230; --text:#F1F2F1; --muted:#C8CBCD; --border:#4a4946; }
+  }
+  :root[data-theme="dark"]{ --bg:#1E2024; --surface:#333230; --text:#F1F2F1; --muted:#C8CBCD; --border:#4a4946; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--text); font-family:"IBM Plex Sans", Arial, Helvetica, sans-serif; line-height:1.5; }
+  header{ background:var(--rb-dark); color:#F1F2F1; padding:28px 16px 24px; border-bottom:3px solid var(--rb-gold); }
+  .wrap{ max-width:1200px; margin:0 auto; padding:0 16px; }
+  header .wrap{ padding:0; }
+  .eyebrow{ text-transform:uppercase; letter-spacing:.12em; font-size:12px; font-weight:600; color:var(--rb-gold); }
+  h1{ margin:6px 0 6px; font-size:28px; }
+  header p{ margin:0; color:#C8CBCD; max-width:760px; }
+  nav{ position:sticky; top:0; z-index:5; background:var(--surface); border-bottom:1px solid var(--border); }
+  nav .wrap{ display:flex; gap:4px; flex-wrap:wrap; padding:8px 16px; }
+  nav a{ color:var(--text); text-decoration:none; font-size:14px; padding:6px 10px; border-radius:4px; }
+  nav a:hover{ background:var(--bg); color:var(--accent); }
+  section{ margin:28px auto; }
+  h2{ font-size:20px; margin:0 0 4px; }
+  h2 .num{ color:var(--rb-gold); margin-right:6px; }
+  .lede{ color:var(--muted); margin:0 0 14px; max-width:820px; }
+  .card{ background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:16px; }
+  .diagram{ background:#FFFFFF; border:1px solid var(--rb-silver); border-radius:6px; padding:16px; overflow-x:auto; }
+  .diagram .mermaid{ display:flex; justify-content:center; margin:0; }
+  .diagram svg{ max-width:min(100%, 760px) !important; height:auto; }
+  .grid{ display:grid; grid-template-columns:1fr; gap:12px; }
+  .flow{ display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; counter-reset:step; }
+  .flow div{ background:#F1F2F1; color:#1E2024; border:1px solid #8A8C8D; border-radius:6px; padding:10px 12px; font-size:14px; }
+  .flow div b{ display:block; font-size:15px; margin-bottom:2px; }
+  .flow div.ext{ background:#333230; color:#FFFFFF; border-color:#333230; }
+  ol.steps{ margin:0; padding-left:20px; }
+  ol.steps li{ margin:0 0 8px; }
+  .legend{ display:flex; flex-wrap:wrap; gap:16px; font-size:14px; }
+  .legend span{ display:inline-flex; align-items:center; gap:8px; }
+  .sw{ width:26px; height:16px; border-radius:3px; display:inline-block; }
+  .sw.h{ background:#FFFFFF; border:2px solid var(--rb-gold); }
+  .sw.s{ background:#F1F2F1; border:1px solid var(--rb-grey); }
+  .sw.x{ background:#333230; border:1px solid #8A8C8D; }
+  .sw.f{ background:#FFFFFF; border:2px solid var(--rb-red); }
+  .sw.p{ background:#FFFFFF; border:2px dashed var(--rb-grey); }
+  .tag{ display:inline-block; font-size:12px; font-weight:600; padding:1px 8px; border-radius:10px; border:1px solid var(--border); color:var(--muted); margin-left:6px; vertical-align:middle; }
+  .rules li{ margin-bottom:6px; }
+  footer{ border-top:1px solid var(--border); margin-top:40px; padding:18px 16px 28px; color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Automated Meeting Transcriber · Rev 1.3</div>
+    <h1>Process map</h1>
+    <p>How a meeting file moves from the drop folder to a saved transcript and ReVA summary. Start with the overview, then go through each stage. Claude never handles meeting content; ReVA is the only AI in the flow.</p>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#overview">Overview</a>
+  <a href="#s1">1 · Intake</a>
+  <a href="#s2">2 · Checks and routing</a>
+  <a href="#s3">3 · Summarize</a>
+  <a href="#s4">4 · Save</a>
+  <a href="#app">Managing the app</a>
+  <a href="#rules">Ground rules</a>
+</div></nav>
+
+<main class="wrap">
+
+  <section class="card">
+    <div class="legend">
+      <span><i class="sw h"></i>[H] Person</span>
+      <span><i class="sw s"></i>[S] System (local PowerShell, no AI)</span>
+      <span><i class="sw x"></i>[X] ReVA (external AI service)</span>
+      <span><i class="sw f"></i>Stop / failure</span>
+      <span><i class="sw p"></i>Later phase (needs IT)</span>
+    </div>
+  </section>
+
+  <section id="overview">
+    <h2>Overview</h2>
+    <p class="lede">Every file goes through these steps in order. Any failure stops processing and leaves the original file where it is.</p>
+    <div class="diagram flow">
+      <div><b>1 · Intake</b>File detected, OneDrive sync finished</div>
+      <div><b>2 · Convert</b>Standard time-stamped transcript</div>
+      <div><b>3 · Local checks</b>Structure check and CUI/ITAR keyword scan</div>
+      <div><b>4 · Route</b>Match meeting title to a rule</div>
+      <div class="ext"><b>5 · ReVA</b>Check, title, summary (only if the rule allows AI)</div>
+      <div><b>6 · Save</b>Rule's folders, or Restricted if flagged</div>
+      <div><b>7 · Finish</b>Delete original, log, notify</div>
+    </div>
+  </section>
+
+  <section id="s1">
+    <h2><span class="num">1</span>Intake and convert</h2>
+    <p class="lede">The watcher accepts files from the drop folder or a Teams download folder and turns them into one standard transcript format.</p>
+    <div class="grid">
+      <div class="diagram"><pre class="mermaid">
+flowchart TD
+    A1["[H] Person drops file<br/>in drop folder"] --> A3
+    A2["[S] File appears in Teams<br/>downloads / Recordings folder"] --> A3
+    A3["[S] Watcher detects file,<br/>waits for OneDrive sync"] --> D0{"[S] What kind<br/>of file?"}
+    D0 -- "docx / vtt / txt / srt" --> A5["[S] Extract text"]
+    D0 -- "video / audio" --> A4["[S] ffmpeg + whisper.cpp<br/>transcribe on this laptop"]
+    D0 -- "anything else" --> F1["STOP<br/>keep original, alert, log"]
+    A4 --> A6["[S] Build time-stamped<br/>transcript"]
+    A5 --> A6
+    A6 --> NX(["to Stage 2"])
+
+    classDef human fill:#FFFFFF,stroke:#A17D24,stroke-width:2px,color:#1E2024
+    classDef system fill:#F1F2F1,stroke:#8A8C8D,color:#1E2024
+    classDef fail fill:#FFFFFF,stroke:#BF4242,stroke-width:2px,color:#1E2024
+    classDef later fill:#FFFFFF,stroke:#8A8C8D,stroke-dasharray:5 4,color:#1E2024
+    classDef link fill:#FFFFFF,stroke:#C8CBCD,color:#8A8C8D
+    class A1 human
+    class A3,D0,A5,A6 system
+    class A2,A4 later
+    class F1 fail
+    class NX link
+      </pre></div>
+      <div class="card">
+        <ol class="steps">
+          <li>A file arrives. Either a person drops it in, or Teams saves it to a folder the app watches.</li>
+          <li>The watcher waits until OneDrive finishes syncing so it never reads a half-copied file.</li>
+          <li>Text files (Word, VTT, TXT, SRT) have their text extracted, with no AI involved.</li>
+          <li>Video and audio files are transcribed on the laptop with whisper.cpp <span class="tag">Phase 3</span>. Nothing leaves the machine.</li>
+          <li>Unknown file types stop with an alert.</li>
+          <li>The result is a standard transcript: time stamp, speaker, text.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="s2">
+    <h2><span class="num">2</span>Checks and routing</h2>
+    <p class="lede">PowerShell confirms the transcript is usable, picks the destination from the meeting title, and scans for CUI/ITAR markings. All of this happens locally.</p>
+    <div class="grid">
+      <div class="diagram"><pre class="mermaid">
+flowchart TD
+    IN(["from Stage 1"]) --> D1{"[S] Local check:<br/>text, time stamps,<br/>enough length?"}
+    D1 -- No --> F1["STOP<br/>keep original, alert, log"]
+    D1 -- Yes --> A7["[S] Match meeting title<br/>to a routing rule<br/>(or the default rule)"]
+    A7 --> A8["[S] Local CUI/ITAR<br/>keyword scan"]
+    A8 --> D2{"[S] Does this rule<br/>allow AI?"}
+    D2 -- Yes --> NY(["to Stage 3: ReVA"])
+    D2 -- "No (AI-restricted project)" --> NN(["to Stage 4: transcript only"])
+
+    classDef system fill:#F1F2F1,stroke:#8A8C8D,color:#1E2024
+    classDef fail fill:#FFFFFF,stroke:#BF4242,stroke-width:2px,color:#1E2024
+    classDef link fill:#FFFFFF,stroke:#C8CBCD,color:#8A8C8D
+    class D1,A7,A8,D2 system
+    class F1 fail
+    class IN,NY,NN link
+      </pre></div>
+      <div class="card">
+        <ol class="steps">
+          <li>The structure check confirms there is real text with time stamps and that it isn't nearly empty.</li>
+          <li>The meeting title, taken from the file name, is matched against your rules. For example, "Weekly Staff Meeting" goes to the staff meeting folders. Anything unmatched uses the default rule.</li>
+          <li>The keyword scan looks for real <b>markings</b> ("CUI//", "ITAR-controlled", "export controlled", distribution statements, and so on) and separately notes plain <b>mentions</b> of ITAR or CUI in conversation.</li>
+          <li>If the rule is marked <b>AI not allowed</b>, ReVA is skipped entirely. The transcript is saved with its title taken from the file name, and there's no summary.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="s3">
+    <h2><span class="num">3</span>Summarize with ReVA</h2>
+    <p class="lede">Only for rules that allow AI. One ReVA request checks the transcript, titles it, looks for CUI/ITAR and writes the summary, if the API supports doing it in one call.</p>
+    <div class="grid">
+      <div class="diagram"><pre class="mermaid">
+flowchart TD
+    IN(["from Stage 2<br/>(AI allowed)"]) --> X1["[X] ReVA: confirm it's a real<br/>meeting transcript, suggest title,<br/>CUI/ITAR check, write summary<br/>(using the rule's instructions)"]
+    X1 --> D3{"[S] Did ReVA<br/>respond?"}
+    D3 -- No --> F2["Retry, then queue for later,<br/>alert, log"]
+    D3 -- Yes --> D4{"[X] Valid meeting<br/>transcript?"}
+    D4 -- No --> F1["STOP<br/>keep original, alert, log"]
+    D4 -- Yes --> NX(["to Stage 4"])
+
+    classDef system fill:#F1F2F1,stroke:#8A8C8D,color:#1E2024
+    classDef external fill:#333230,stroke:#333230,color:#FFFFFF
+    classDef fail fill:#FFFFFF,stroke:#BF4242,stroke-width:2px,color:#1E2024
+    classDef link fill:#FFFFFF,stroke:#C8CBCD,color:#8A8C8D
+    class D3 system
+    class X1,D4 external
+    class F1,F2 fail
+    class IN,NX link
+      </pre></div>
+      <div class="card">
+        <ol class="steps">
+          <li>The transcript is sent to ReVA together with the rule's summary instructions (for example, standups get "yesterday / today / blockers").</li>
+          <li>If ReVA doesn't respond, the tool retries a few times, then holds the file in a queue and alerts the person.</li>
+          <li>If ReVA says it isn't a real meeting transcript, processing stops and the original stays put.</li>
+          <li>ReVA returns the summary sections from the Meeting Summary skill: overview, discussion points, decisions, action items, follow-up, risks and next steps (or the interview sections).</li>
+          <li>ReVA also judges whether the meeting <i>contains</i> controlled information, as opposed to just discussing ITAR policy.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="s4">
+    <h2><span class="num">4</span>Save and finish</h2>
+    <p class="lede">Files are saved first. The original is deleted only after both saved files are confirmed.</p>
+    <div class="grid">
+      <div class="diagram"><pre class="mermaid">
+flowchart TD
+    IN1(["from Stage 3<br/>(with summary)"]) --> D5
+    IN2(["from Stage 2<br/>(transcript only)"]) --> D5
+    D5{"[S] CUI/ITAR marking found,<br/>or ReVA flagged it?"}
+    D5 -- Yes --> S1["[S] Save to<br/>Restricted folder"]
+    D5 -- No --> S2["[S] Transcript to rule's transcript folder<br/>Summary to rule's summary folder"]
+    S1 --> S3["[S] Confirm saved, delete original,<br/>write master log, notify"]
+    S2 --> S3
+
+    classDef system fill:#F1F2F1,stroke:#8A8C8D,color:#1E2024
+    classDef key fill:#FFFFFF,stroke:#A17D24,stroke-width:2px,color:#1E2024
+    classDef link fill:#FFFFFF,stroke:#C8CBCD,color:#8A8C8D
+    class D5,S2,S3 system
+    class S1 key
+    class IN1,IN2 link
+      </pre></div>
+      <div class="card">
+        <ol class="steps">
+          <li>Two files per meeting: <b>meeting-title-YYYYMMDD-transcript.md</b> (every turn with start&ndash;end times, plus a talk-time table) and <b>meeting-title-YYYYMMDD-summary.html</b> (a Re:Build-styled summary).</li>
+          <li>Real markings or a ReVA flag send the meeting to the Restricted folder. A plain mention only adds a "mentioned only" note, unless the rule has AI turned off, in which case the mention alone restricts it.</li>
+          <li>If the same meeting was also dropped as another format (for example .docx and .vtt), the extra copy is deleted. The .vtt's exact timings are used when both are present.</li>
+          <li>The original is deleted only once the saved files are confirmed.</li>
+          <li>The master log records date, file names, rule used, destination, AI used yes/no, flag and reason category, and outcome. It never records meeting content.</li>
+          <li>A Windows notification tells the person it's done, or what went wrong.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="app">
+    <h2>Managing the app</h2>
+    <p class="lede">What each person does once at setup, and any time they want to change where meetings go.</p>
+    <div class="grid">
+      <div class="diagram"><pre class="mermaid">
+flowchart TD
+    U1["[H] Opens Automated Meeting Transcriber app"] --> U2["[H] Chooses folders to watch<br/>(drop folder, Teams downloads)"]
+    U2 --> U3["[H] Chooses Default, Restricted<br/>and Failed folders"]
+    U3 --> U4["[H] Adds routing rules:<br/>title keyword, transcript folder,<br/>summary folder, AI allowed Y/N,<br/>ReVA instructions"]
+    U4 --> U5{"[S] Every folder inside<br/>Re:Build OneDrive?"}
+    U5 -- No --> U6["Blocks save and explains why"]
+    U6 --> U3
+    U5 -- Yes --> U7["[S] Saves settings; ReVA key<br/>stored encrypted for this user"]
+    U7 --> U9["[H] Clicks Turn on"]
+    U9 --> U10["[S] Monitor runs in the background<br/>and starts at every sign-in"]
+    U10 --> U8["[H] Activity tab: log,<br/>failures, CUI/ITAR flags"]
+
+    classDef human fill:#FFFFFF,stroke:#A17D24,stroke-width:2px,color:#1E2024
+    classDef system fill:#F1F2F1,stroke:#8A8C8D,color:#1E2024
+    classDef fail fill:#FFFFFF,stroke:#BF4242,stroke-width:2px,color:#1E2024
+    class U1,U2,U3,U4,U8,U9 human
+    class U5,U7,U10 system
+    class U6 fail
+      </pre></div>
+      <div class="card">
+        <ol class="steps">
+          <li>The app has three screens: <b>Rules</b>, <b>Activity</b> and <b>Settings</b>.</li>
+          <li>Every rule has its own transcript folder and summary folder, so the two can be saved to different places.</li>
+          <li>An "AI allowed" switch on each rule covers projects that ban AI.</li>
+          <li>Folders outside the Re:Build OneDrive (GCC High), such as a personal OneDrive, are blocked so export-controlled content can't leave the government cloud.</li>
+          <li>Each person's settings and ReVA key stay on their own machine and are never in the shared package.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="rules" class="card">
+    <h2>Ground rules</h2>
+    <ul class="rules">
+      <li><b>No Claude in the run.</b> Claude helps build and test the tool using non-sensitive samples only. It never processes real meetings.</li>
+      <li><b>Nothing is deleted on failure.</b> The original stays until the saved files are confirmed.</li>
+      <li><b>The log holds metadata only,</b> never meeting text, so the log itself never becomes CUI.</li>
+      <li><b>The CUI/ITAR check is a helpful flag, not a compliance control.</b> The person running the tool stays responsible for how their meetings are handled.</li>
+      <li><b>Phases:</b> 1 Core engine <span class="tag">done</span> · 2 Management app and Setup <span class="tag">done</span> · 3 Video transcription <span class="tag">needs IT</span> · 4 Teams auto-pull via Graph <span class="tag">needs IT</span></li>
+    </ul>
+  </section>
+
+</main>
+
+<footer><div class="wrap" style="padding:0">
+  Re:Build Manufacturing · Automated Meeting Transcriber · Rev 1.3 · 2026-12-16 · Point of contact: the repository owner<br>
+  This document was prepared with the assistance of secure AI tools.
+</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: "base",
+    securityLevel: "strict",
+    themeVariables: {
+      fontFamily: "IBM Plex Sans, Arial, sans-serif",
+      fontSize: "16px",
+      lineColor: "#8A8C8D",
+      primaryTextColor: "#1E2024",
+      edgeLabelBackground: "#FFFFFF"
+    },
+    flowchart: { curve: "basis", htmlLabels: true, nodeSpacing: 40, rankSpacing: 50 }
+  });
+</script>
+</body>
+</html>

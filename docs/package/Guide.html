@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automated Meeting Transcriber Guide</title>
+<style>
+  :root {
+    --gold:#A17D24; --dark:#1E2024; --slate:#333230; --grey:#8A8C8D; --sand:#D7D2C5; --light:#F1F2F1; --silver:#C8CBCD; --red:#BF4242;
+    --bg:#FFFFFF; --surface:#F1F2F1; --text:#1E2024; --muted:#333230; --border:#C8CBCD; --code-bg:#1E2024; --code-text:#F1F2F1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg:#1E2024; --surface:#333230; --text:#F1F2F1; --muted:#C8CBCD; --border:#4A4946; --code-bg:#0B0B0B; }
+  }
+  :root[data-theme="dark"] { --bg:#1E2024; --surface:#333230; --text:#F1F2F1; --muted:#C8CBCD; --border:#4A4946; --code-bg:#0B0B0B; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:Arial, Helvetica, sans-serif; font-size:15px; line-height:1.6; }
+  header { background:#1E2024; color:#F1F2F1; padding:28px 16px 22px; border-bottom:3px solid var(--gold); }
+  .wrap { max-width:860px; margin:0 auto; padding:0 16px; }
+  header .wrap { padding:0; }
+  .eyebrow { text-transform:uppercase; letter-spacing:.12em; font-size:12px; font-weight:700; color:var(--gold); }
+  h1 { margin:6px 0 6px; font-size:28px; }
+  header p { margin:0; color:#C8CBCD; }
+  nav { background:var(--surface); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:5; }
+  nav .wrap { display:flex; flex-wrap:wrap; gap:2px; padding:6px 16px; }
+  nav a { color:var(--text); text-decoration:none; font-size:13px; padding:6px 9px; border-radius:4px; }
+  nav a:hover { color:var(--gold); background:var(--bg); }
+  main { padding-bottom:20px; }
+  h2 { font-size:20px; margin:34px 0 8px; padding-left:10px; border-left:4px solid var(--gold); }
+  h3 { font-size:16px; margin:22px 0 6px; }
+  p, li { max-width:780px; }
+  a { color:var(--gold); }
+  .step { border:1px solid var(--border); border-radius:6px; padding:14px 16px; margin:12px 0; background:var(--bg); }
+  .step h3 { margin:0 0 6px; }
+  .step h3 .n { display:inline-block; min-width:26px; height:26px; line-height:26px; text-align:center; border-radius:13px; background:var(--slate); color:#FFFFFF; font-size:13px; margin-right:8px; }
+  pre { background:var(--code-bg); color:var(--code-text); padding:12px 14px; border-radius:6px; overflow-x:auto; font-size:13px; line-height:1.5; margin:8px 0; }
+  code { font-family:Consolas, "Courier New", monospace; }
+  p code, li code, td code { background:var(--surface); padding:1px 5px; border-radius:3px; font-size:13px; }
+  .note { border-left:4px solid var(--gold); background:var(--surface); padding:10px 14px; border-radius:4px; margin:12px 0; }
+  .warn { border:2px solid var(--red); padding:10px 14px; border-radius:4px; margin:12px 0; }
+  .warn strong { color:var(--red); }
+  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:14px; }
+  th { background:var(--slate); color:#FFFFFF; text-align:left; padding:8px 10px; }
+  td { padding:8px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+  tr:nth-child(even) td { background:var(--surface); }
+  footer { border-top:1px solid var(--border); margin-top:40px; padding:16px; color:var(--muted); font-size:13px; }
+  @media print { nav { display:none; } pre { white-space:pre-wrap; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Re:Build Manufacturing &middot; Automated Meeting Transcriber &middot; Rev 1.3</div>
+    <h1>Automated Meeting Transcriber guide</h1>
+    <p>Drop a Teams meeting transcript in a folder. A time-stamped transcript and a Re:Build-styled summary appear in the right folder a minute later.</p>
+  </div>
+</header>
+<nav><div class="wrap">
+  <a href="#what">What it does</a>
+  <a href="#before">Before you start</a>
+  <a href="#setup">One-time setup</a>
+  <a href="#use">Everyday use</a>
+  <a href="#rules">Rules</a>
+  <a href="#cui">CUI / ITAR</a>
+  <a href="#trouble">Troubleshooting</a>
+  <a href="#commands">Commands</a>
+  <a href="#remove">Turn off / remove</a>
+  <a href="#contact">Help</a>
+</div></nav>
+
+<main class="wrap">
+
+<h2 id="what">What it does</h2>
+<p>The Automated Meeting Transcriber watches a folder you choose. When a Teams transcript (<code>.docx</code>, <code>.vtt</code>, <code>.srt</code> or <code>.txt</code>) lands there, it:</p>
+<ol>
+  <li>Converts it on your PC, with no AI, into a <b>time-stamped transcript</b>: every turn with start and end times, plus a talk-time table showing who spoke and for how long.</li>
+  <li>Checks it looks like a real meeting transcript, then scans it for CUI/ITAR markings.</li>
+  <li>Picks the folders from the <b>meeting title</b>, using rules you set up (for example, "Standup" goes to your standup folder).</li>
+  <li>Sends it to <b>ReVA</b>, Re:Build's secure AI, which writes the summary: overview, discussion points, decisions, action items, follow-up, risks and next steps. Rules for projects that don't allow AI skip this step.</li>
+  <li>Saves <code>meeting-title-YYYYMMDD-transcript.md</code> and <code>meeting-title-YYYYMMDD-summary.html</code>, deletes the original, logs it, and shows a Windows notification.</li>
+</ol>
+<p>If anything goes wrong, it stops, keeps your original file and tells you why. See <code>PROCESS_MAP.html</code> in this folder for the full flow.</p>
+
+<h2 id="before">Before you start</h2>
+<ul>
+  <li><b>Windows 11</b> with your <b>Re:Build OneDrive</b> signed in and syncing (the folder <code>OneDrive - Re Build</code>). Nothing else needs to be installed.</li>
+  <li><b>ReVA API access.</b> In ReVA, go to Settings, Account, API Keys. If you don't see API Keys, ask the ReVA team to enable it for you.</li>
+  <li>About <b>5 minutes</b>.</li>
+</ul>
+
+<h2 id="setup">One-time setup</h2>
+
+<div class="step">
+  <h3><span class="n">1</span>Install</h3>
+  <p>Unzip the package anywhere (your Downloads folder is fine), then double-click <b><code>START HERE.cmd</code></b>. It installs the program for you, adds an <b>Automated Meeting Transcriber</b> shortcut to your Start menu and desktop, and opens the app, which asks for your ReVA key and offers to turn everything on. You do not need to put any folder in OneDrive.</p>
+  <div class="note">If Windows shows "Windows protected your PC", click <b>More info</b>, then <b>Run anyway</b>. This happens only once. To update later, run START HERE.cmd from a newer package: your settings are kept.</div>
+</div>
+<div class="step">
+  <h3><span class="n">2</span>Create your ReVA API key</h3>
+  <ol>
+    <li>Open ReVA: <a href="https://reva.app.rebuildmanufacturing.us">https://reva.app.rebuildmanufacturing.us</a></li>
+    <li>Click your name (bottom left), then <b>Settings</b>, then <b>Account</b>. Next to <b>API keys</b> click <b>Show</b>, then <b>Create API Key</b>.</li>
+    <li>Copy the key (it starts with <code>sk-</code>). ReVA keeps it, so you can come back to Settings, Account, API keys and copy it again any time. Treat it like a password and never paste it into email, chat or a document.</li>
+  </ol>
+</div>
+
+<div class="step">
+  <h3><span class="n">3</span>Save the key</h3>
+  <p><b>In the app:</b> the first time it opens, it asks for the key. Later: <b>Settings</b> tab, <b>Set key...</b>, paste the key, <b>Save key</b>.</p>
+  <p><b>Or with PowerShell</b> (the key is typed at a hidden prompt):</p>
+  <pre><code>$mp = "$env:LOCALAPPDATA\ReBuild\AutomatedMeetingTranscriber"
+&amp; "$mp\Set-ReVAKey.ps1"</code></pre>
+  <p>The key is saved encrypted so only your Windows account on this PC can read it (<code>%APPDATA%\ReBuild\MeetingProcessor\reva.key</code>). Then clear it from your clipboard:</p>
+  <pre><code>Set-Clipboard -Value " "</code></pre>
+  <p>If you use clipboard history (<b>Win + V</b>), delete the key from there too.</p>
+</div>
+
+<div class="step">
+  <h3><span class="n">4</span>Check folders and save</h3>
+  <p>On the <b>Settings</b> tab, check the suggested folders. Every folder must be inside your Re:Build OneDrive.</p>
+  <table>
+    <tr><th>Setting</th><th>Suggested</th><th>What it's for</th></tr>
+    <tr><td>Watched folder</td><td><code>OneDrive - Re Build\Meetings</code></td><td>Where you drop transcripts</td></tr>
+    <tr><td>When no rule matches</td><td><code>Meetings\_Unsorted\Transcripts</code> and <code>\Summaries</code></td><td>Meetings that don't match a rule</td></tr>
+    <tr><td>Restricted folder</td><td><code>Meetings\_Restricted</code></td><td>Meetings flagged for CUI/ITAR</td></tr>
+  </table>
+  <p>Click <b>Save changes</b> (bottom right).</p>
+</div>
+
+<div class="step">
+  <h3><span class="n">5</span>Test the ReVA connection</h3>
+  <p><b>In the app:</b> Settings tab, then <b>Test connection</b>. <b>Or with PowerShell:</b></p>
+  <pre><code>$mp = "$env:LOCALAPPDATA\ReBuild\AutomatedMeetingTranscriber"
+&amp; "$mp\Test-ReVAConnection.ps1" -SendTestPrompt</code></pre>
+  <p>You should see "Connected" and a reply of "OK". The test lists models and sends one "reply OK" message; no meeting content is sent.</p>
+</div>
+
+<div class="step">
+  <h3><span class="n">6</span>Add your meeting rules</h3>
+  <p>On the <b>Rules</b> tab, click <b>Add rule</b> for each kind of meeting you want filed separately. See <a href="#rules">Rules</a> below. Use <b>Test a meeting title</b> to check where a meeting would go, then <b>Save changes</b>.</p>
+</div>
+
+<div class="step">
+  <h3><span class="n">7</span>Turn it on</h3>
+  <p>Click <b>Turn on</b> (top right). The monitor now runs in the background and <b>starts automatically every time you sign in</b>, including after a restart. You can close the app.</p>
+</div>
+
+<div class="step">
+  <h3><span class="n">8</span>Optional: test with a sample</h3>
+  <p>The <code>extras\samples</code> folder (inside the unzipped package, or the installed program folder) has made-up transcripts. Copy one into your watched folder and, within about a minute, its transcript and summary should appear:</p>
+  <pre><code>$mp = "$env:LOCALAPPDATA\ReBuild\AutomatedMeetingTranscriber"
+Copy-Item "$mp\extras\samples\Weekly Staff Meeting-en-US.docx" "$env:OneDriveCommercial\Meetings"</code></pre>
+  <p>Check the <b>Activity</b> tab, then delete the test files when you're done.</p>
+</div>
+
+<h2 id="use">Everyday use</h2>
+<ol>
+  <li><b>Download the transcript from Teams.</b> Open the meeting (calendar or meeting chat), go to <b>Recap</b>, then <b>Transcript</b>, then <b>Download</b>, and choose <b>.docx</b>. You can download the .vtt too: if both arrive, the tool uses the Word file with the .vtt's exact timings and deletes the extra copy.</li>
+  <li><b>Save or move it into your watched folder.</b> That's the only manual step.</li>
+  <li>A notification tells you when it's done, or why it wasn't processed.</li>
+  <li>Find the files in the rule's folders, or open them from the app's <b>Activity</b> tab (double-click a row).</li>
+</ol>
+<div class="note"><b>Tip:</b> name recurring meetings consistently in Teams (for example "Line 3 Daily Standup") so the rules always catch them.</div>
+
+<h2 id="rules">Rules</h2>
+<p>Rules are checked top to bottom against the meeting title, and the first match wins. Each rule has:</p>
+<table>
+  <tr><th>Field</th><th>Meaning</th></tr>
+  <tr><td>Title keywords</td><td>Separate with commas. Whole words, not case-sensitive. "ELT" matches "ELT Weekly" but not "Belt Review"; "Standup" also matches "Standups".</td></tr>
+  <tr><td>Transcript and summary folders</td><td>Can be different folders. Use <b>Browse...</b>.</td></tr>
+  <tr><td>Meeting type</td><td><b>General meeting</b> (decisions, action items, next steps) or <b>Interview / discovery</b> (pain points, insights, quotes).</td></tr>
+  <tr><td>AI allowed</td><td>Untick for projects that do not allow AI. Only the transcript is saved and ReVA is never called.</td></tr>
+  <tr><td>Custom sections</td><td>Optional extra instructions, for example: <i>Add a custom section titled 'By Person' with one item per person: Yesterday, Today, Blockers.</i></td></tr>
+  <tr><td>ReVA model</td><td>Leave on the default (Sonnet 5.5) unless you need Opus for long, complex meetings.</td></tr>
+</table>
+
+<h2 id="cui">CUI / ITAR</h2>
+<ul>
+  <li>Meetings with real markings ("CUI//", "ITAR-controlled", "export controlled", distribution statements) or that ReVA judges to <i>contain</i> controlled information go to your <b>Restricted folder</b>, with a red banner on both files.</li>
+  <li>Meetings that only <i>mention</i> ITAR or CUI (for example, discussing labeling policy) are saved normally and marked "CUI/ITAR mentioned only". For rules with AI turned off, a mention alone sends the meeting to Restricted.</li>
+  <li>ReVA is approved for sensitive and CUI/ITAR information. Even so, some contracts and projects don't allow AI at all: untick <b>AI allowed</b> on their rules.</li>
+  <li>The activity log records file names and outcomes, never meeting content.</li>
+</ul>
+<div class="warn"><strong>Important:</strong> the CUI/ITAR check is a helpful flag, not a compliance control. It can miss things. You remain responsible for how your meetings are handled and shared.</div>
+
+<h2 id="trouble">Troubleshooting</h2>
+<table>
+  <tr><th>Problem</th><th>What to do</th></tr>
+  <tr><td>START HERE says scripts are disabled or not signed</td><td>The unzipped files are still marked as downloaded. In PowerShell, run this (put the real folder path in the quotes), then double-click START HERE again:<pre><code>Get-ChildItem "C:\path\to\the\unzipped\folder" -Recurse -File | Unblock-File</code></pre></td></tr>
+  <tr><td>"Not processed: found 0 time-stamped entries"</td><td>The file isn't a transcript, or its layout is new to the tool. Your original is kept. To share the layout safely (every letter is masked) with whoever supports the tool, run:
+    <pre><code>$mp = "$env:LOCALAPPDATA\ReBuild\AutomatedMeetingTranscriber"
+&amp; "$mp\Show-TranscriptLayout.ps1" "C:\path\to\the\file.docx"</code></pre></td></tr>
+  <tr><td>"ReVA unavailable" notification</td><td>The file is safe and retried every 15 minutes. If it says the key was rejected, create a new key (step 3) and save it (step 4).</td></tr>
+  <tr><td>Header says "set to start at sign-in, but not running"</td><td>Click <b>Start now</b>. If it stops again, check the Activity tab and <code>logs\engine.log</code>.</td></tr>
+  <tr><td>"Folder is outside your Re:Build OneDrive"</td><td>On purpose: every folder must be inside <code>OneDrive - Re Build</code> so export-controlled content stays in the government cloud.</td></tr>
+  <tr><td>A meeting went to _Unsorted</td><td>No rule matched its title. Add a keyword on the Rules tab, then move the files.</td></tr>
+  <tr><td>Video or audio file was refused</td><td>Recordings aren't supported yet. Download the transcript from Teams instead.</td></tr>
+</table>
+
+<h2 id="commands">Command reference</h2>
+<p>Run these in a normal <b>Windows PowerShell</b> window. Start every session with:</p>
+<pre><code>$mp = "$env:LOCALAPPDATA\ReBuild\AutomatedMeetingTranscriber"</code></pre>
+<table>
+  <tr><th>Command</th><th>What it does</th></tr>
+  <tr><td>Start menu, <b>Automated Meeting Transcriber</b></td><td>Open the app</td></tr>
+  <tr><td><code>&amp; "$mp\Set-ReVAKey.ps1"</code></td><td>Save or replace your ReVA key (hidden prompt)</td></tr>
+  <tr><td><code>&amp; "$mp\Test-ReVAConnection.ps1" -SendTestPrompt</code></td><td>Check ReVA and your key; no meeting data sent</td></tr>
+  <tr><td><code>&amp; "$mp\Start-MeetingProcessor.ps1" -Once</code></td><td>Process whatever is in the watched folder now, then stop</td></tr>
+  <tr><td><code>&amp; "$mp\Start-MeetingProcessor.ps1" -Once -ReVAMode Mock</code></td><td>Dry run without calling ReVA (placeholder summaries)</td></tr>
+  <tr><td><code>&amp; "$mp\Show-TranscriptLayout.ps1" "&lt;file&gt;"</code></td><td>Show a transcript's layout with every letter masked, for troubleshooting</td></tr>
+  <tr><td><code>Get-ScheduledTask "ReBuild Meeting Processor"</code></td><td>Check the sign-in task exists</td></tr>
+</table>
+
+<h2 id="remove">Turn off or remove</h2>
+<ul>
+  <li><b>Pause:</b> open the app and click <b>Turn off</b>. Nothing is processed and it won't start at sign-in until you click <b>Turn on</b> again.</li>
+  <li><b>Remove completely:</b> click <b>Turn off</b> in the app, delete the Automated Meeting Transcriber shortcuts from your desktop and Start menu, then delete the program folder, your saved key and your preferences:<pre><code>Remove-Item "$env:LOCALAPPDATA\ReBuild\AutomatedMeetingTranscriber" -Recurse -Force
+Remove-Item "$env:APPDATA\ReBuild\MeetingProcessor" -Recurse -Force</code></pre>
+    Your saved transcripts and summaries are not touched.</li>
+</ul>
+
+<h2 id="skill">Optional: the Meeting Summary skill</h2>
+<p>The <code>skill</code> folder holds <code>meeting-summary.zip</code>, a Claude skill that does the same job by hand in Claude chat (upload it in Claude's skills settings). You do <b>not</b> need it for the Automated Meeting Transcriber, which uses ReVA instead.</p>
+<div class="warn"><strong>Important:</strong> Claude is not approved for all sensitive meetings. Use the skill only for meetings you are allowed to put into Claude. For anything sensitive, use the automatic tool (ReVA).</div>
+
+<h2 id="contact">Help and point of contact</h2>
+<p>Questions, problems or ideas: contact <b>the repository owner</b>, who owns this tool. When reporting a problem, include the file type you dropped (not its content), the time, and the message from the Activity tab. Your revision number is shown in the app header.</p>
+
+<h2>What's stored where</h2>
+<table>
+  <tr><th>Item</th><th>Location</th></tr>
+  <tr><td>Your settings</td><td><code>%LOCALAPPDATA%\ReBuild\AutomatedMeetingTranscriber\config\config.json</code></td></tr>
+  <tr><td>ReVA key (encrypted, your Windows account only)</td><td><code>%APPDATA%\ReBuild\MeetingProcessor\reva.key</code></td></tr>
+  <tr><td>Light/dark preference</td><td><code>%APPDATA%\ReBuild\MeetingProcessor\app-settings.json</code></td></tr>
+  <tr><td>Activity log (file names and outcomes only)</td><td><code>%LOCALAPPDATA%\ReBuild\AutomatedMeetingTranscriber\logs\activity-log.csv</code></td></tr>
+  <tr><td>Files waiting for ReVA</td><td>They stay in your watched folder; the retry list is in <code>%LOCALAPPDATA%\ReBuild\AutomatedMeetingTranscriber\queue\state.json</code></td></tr>
+  <tr><td>Sign-in task</td><td>Task Scheduler, named "ReBuild Meeting Processor"</td></tr>
+</table>
+
+</main>
+<footer><div class="wrap" style="padding:0">
+  Re:Build Manufacturing &middot; Automated Meeting Transcriber &middot; Rev 1.3 &middot; 2026-12-16 &middot; Point of contact: the repository owner<br>
+  This document was prepared with the assistance of secure AI tools.
+</div></footer>
+</body>
+</html>

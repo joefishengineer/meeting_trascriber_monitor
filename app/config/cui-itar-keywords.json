@@ -1,0 +1,51 @@
+{
+  "_readme": "Local CUI/ITAR scan. Each pattern is a regular expression. 'marking' categories are FORMAL document markings and legal statements that rarely occur in ordinary speech; a match sends the meeting to the Restricted folder. 'mention' categories are the topic coming up in conversation (for example 'not everything is export controlled' or 'this is subject to the EAR'); they are noted in the log and summary, ReVA judges whether controlled content is actually present, and they only force Restricted for rules where AI is not allowed. Only category names are recorded, never the matching text. A helpful flag, not a compliance control. Review with export control. Rev 1.1 (2026-12-09), point of contact: the repository owner.",
+  "categories": [
+    {
+      "name": "CUI marking",
+      "strength": "marking",
+      "caseSensitive": true,
+      "patterns": ["\\bCUI//", "\\bCONTROLLED\\s*//", "CONTROLLED UNCLASSIFIED INFORMATION"]
+    },
+    {
+      "name": "Export-control warning statement",
+      "strength": "marking",
+      "caseSensitive": false,
+      "patterns": [
+        "export is restricted by the arms export control act",
+        "technical data whose export is restricted",
+        "\\b22 CFR (parts? )?12[0-9]\\b",
+        "\\b15 CFR (parts? )?7[3-7][0-9]\\b",
+        "\\bUSML categor(y|ies) [IVX]+\\b",
+        "\\bECCN\\s*:?\\s*[0-9][A-E][0-9]{3}\\b"
+      ]
+    },
+    {
+      "name": "Distribution statement",
+      "strength": "marking",
+      "caseSensitive": false,
+      "patterns": ["distribution statement [b-f]\\b"]
+    },
+    {
+      "name": "Other government marking",
+      "strength": "marking",
+      "caseSensitive": true,
+      "patterns": ["\\bNOFORN\\b", "\\bFOUO\\b", "\\bFED ONLY\\b"]
+    },
+    {
+      "name": "ITAR / export control mentioned",
+      "strength": "mention",
+      "caseSensitive": false,
+      "patterns": [
+        "\\bITAR\\b", "international traffic in arms", "\\bexport[- ]control", "\\bsubject to (the )?(ITAR|EAR)\\b",
+        "arms export control act", "export administration (act|regulations)", "\\bUSML\\b", "\\bECCN\\b", "\\bEAR99\\b"
+      ]
+    },
+    {
+      "name": "CUI mentioned",
+      "strength": "mention",
+      "caseSensitive": false,
+      "patterns": ["\\bCUI\\b", "controlled unclassified"]
+    }
+  ]
+}
